@@ -141,7 +141,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
     {
         _generator?.Reset();
         ResetPresentation();
-        ClearTexture(_generator?.ModelInput);
+        ClearTexture(_generator?.NormalizedInput);
         ClearTexture(_generator?.Output);
         _display?.Clear();
     }

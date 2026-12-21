@@ -7,10 +7,12 @@ namespace Rvm.CoreML.Editor
 
 internal sealed class ModelBuildProcessor : BuildPlayerProcessor
 {
+    // The model is an .mlpackage directory. Core ML ignores the .meta files Unity
+    // places inside it, so the whole directory is copied as is.
     const string ModelPackagePath =
-        "Runtime/Models/rvm_mobilenetv3_1280x720_s0.375_int8.mlmodel";
+        "Runtime/Models/rvm_mobilenetv3_480x270_fp16.mlpackage";
     const string ModelStreamingAssetsPath =
-        "Models/rvm_mobilenetv3_1280x720_s0.375_int8.mlmodel";
+        "Models/rvm_mobilenetv3_480x270_fp16.mlpackage";
 
     public override void PrepareForBuild(BuildPlayerContext buildPlayerContext)
     {

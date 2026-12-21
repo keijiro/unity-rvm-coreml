@@ -170,9 +170,9 @@ public sealed class ProjectConfigurationTests
         Assert.That(apis, Is.EqualTo(new[] { GraphicsDeviceType.Metal }));
         Assert.That(
             Version.TryParse(PlayerSettings.macOS.targetOSVersion, out var version) &&
-            version >= new Version(13, 0),
+            version >= new Version(14, 0),
             Is.True,
-            "The macOS deployment target must be 13.0 or later."
+            "The macOS deployment target must be 14.0 or later."
         );
         Assert.That(PlayerSettings.macOS.cameraUsageDescription, Is.Not.Empty);
     }

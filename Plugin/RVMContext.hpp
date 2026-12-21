@@ -38,11 +38,13 @@ int GetAlphaTextureInfo(
     int slotIndex,
     int *width,
     int *height,
-    void **nativeTexture
+    void **gainTexture,
+    void **biasTexture
 );
 
 int CanSubmit(Context *context);
 
+// Submission takes a frame already downsampled to the model's input size.
 // Submission and output polling use 1 for success, 0 for backpressure/no result,
 // and -1 for invalid input or an inference error. A successful output remains
 // owned by Context until the caller marks it in flight or releases it.

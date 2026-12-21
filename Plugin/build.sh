@@ -31,7 +31,7 @@ xcrun --sdk macosx clang++ \
     -bundle \
     -arch arm64 \
     -arch x86_64 \
-    -mmacosx-version-min=13.0 \
+    -mmacosx-version-min=14.0 \
     -I "$plugin_api_dir" \
     -framework Foundation \
     -framework CoreML \

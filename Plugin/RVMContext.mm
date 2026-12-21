@@ -161,7 +161,8 @@ int GetAlphaTextureInfo(
     int slotIndex,
     int *width,
     int *height,
-    void **nativeTexture
+    void **gainTexture,
+    void **biasTexture
 )
 {
     if (context == nullptr) return -1;
@@ -169,7 +170,8 @@ int GetAlphaTextureInfo(
         slotIndex,
         width,
         height,
-        nativeTexture
+        gainTexture,
+        biasTexture
     );
 }
 
@@ -217,10 +219,11 @@ int SubmitBGRA(
         {
             double milliseconds;
             std::string error;
-            auto alpha = context->alphaTextures->GetPixelBuffer(slotIndex);
+            auto pool = context->alphaTextures.get();
             auto succeeded = context->model->Predict(
                 input,
-                alpha,
+                pool->GetPixelBuffer(slotIndex, AlphaCoefficient::Gain),
+                pool->GetPixelBuffer(slotIndex, AlphaCoefficient::Bias),
                 milliseconds,
                 error
             );

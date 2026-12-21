@@ -12,17 +12,21 @@ namespace Rvm.CoreML
 
 public sealed partial class MatteGenerator
 {
-    const int ModelInputWidth = 1280;
-    const int ModelInputHeight = 720;
+    // The normalized input is the full-resolution frame that guides the alpha
+    // reconstruction; the model runs at RVM's 0.375 downsample ratio of it.
+    const int NormalizedInputWidth = 1280;
+    const int NormalizedInputHeight = 720;
+    const int ModelInputWidth = 480;
+    const int ModelInputHeight = 270;
     const int AlphaSlotCount = 3;
     const string ModelStreamingAssetsPath =
-        "Models/rvm_mobilenetv3_1280x720_s0.375_int8.mlmodel";
+        "Models/rvm_mobilenetv3_480x270_fp16.mlpackage";
 #if UNITY_EDITOR
     const string ModelPackagePath =
-        "Runtime/Models/rvm_mobilenetv3_1280x720_s0.375_int8.mlmodel";
+        "Runtime/Models/rvm_mobilenetv3_480x270_fp16.mlpackage";
 #endif
 
-    internal RenderTexture ModelInput => _inputTexture;
+    internal RenderTexture NormalizedInput => _inputTexture;
     internal ulong OutputVersion { get; private set; }
 
     // Serialized resources
@@ -50,9 +54,10 @@ public sealed partial class MatteGenerator
     IntPtr _plugin;
     Task<NativePlugin.CreationResult> _creationTask;
     RenderTexture _inputTexture;
+    RenderTexture _modelInputTexture;
     RenderTexture _ownedOutput;
     RenderTexture _submittedOutput;
-    Texture2D[] _alphaTextures;
+    (Texture2D gain, Texture2D bias)[] _alphaTextures;
     readonly List<AlphaLease> _alphaLeases = new();
     Material _preprocessMaterial;
     Material _outputMaterial;
@@ -78,19 +83,21 @@ public sealed partial class MatteGenerator
         );
         _preprocessMaterial.SetFloat(
             "_TargetAspect",
-            (float)ModelInputWidth / ModelInputHeight
+            (float)NormalizedInputWidth / NormalizedInputHeight
         );
-        Graphics.Blit(input, _inputTexture, _preprocessMaterial);
+        Graphics.Blit(input, _inputTexture, _preprocessMaterial, 0);
+        Graphics.Blit(_inputTexture, _modelInputTexture, _preprocessMaterial, 1);
 
-        // This single normalized texture is also the RGB source for the result. It
-        // stays locked until the matching alpha frame has queued its composite; a
-        // later copy is then ordered after that draw by Unity's graphics stream.
+        // This single normalized texture is also the RGB source and alpha guide for
+        // the result. It stays locked until the matching alpha frame has queued its
+        // composite; a later copy is then ordered after that draw by Unity's
+        // graphics stream. Only the model-sized copy crosses to the CPU.
         _submittedOutput = Output;
         _frameInFlight = true;
         _readbackPending = true;
         var generation = _stateGeneration;
         AsyncGPUReadback.Request(
-            _inputTexture,
+            _modelInputTexture,
             0,
             TextureFormat.BGRA32,
             request => OnReadback(request, generation)
@@ -160,6 +167,7 @@ public sealed partial class MatteGenerator
 
         if (_plugin != IntPtr.Zero) ReleaseAllAlphaSlots();
         ReleaseTexture(ref _inputTexture);
+        ReleaseTexture(ref _modelInputTexture);
         ReleaseOwnedOutput();
         DestroyAlphaTextures();
         Destroy(_preprocessMaterial);
@@ -245,18 +253,34 @@ public sealed partial class MatteGenerator
         }
 
         _inputTexture = new RenderTexture(
-            width,
-            height,
+            NormalizedInputWidth,
+            NormalizedInputHeight,
             0,
             RenderTextureFormat.ARGB32,
             RenderTextureReadWrite.sRGB
         )
         {
-            name = "RVM Model Input",
+            name = "RVM Normalized Input",
             filterMode = FilterMode.Bilinear,
             wrapMode = TextureWrapMode.Clamp
         };
         _inputTexture.Create();
+
+        // The downsample pass writes sRGB-encoded values itself, so a linear target
+        // stores them unchanged for the BGRA readback.
+        _modelInputTexture = new RenderTexture(
+            width,
+            height,
+            0,
+            RenderTextureFormat.ARGB32,
+            RenderTextureReadWrite.Linear
+        )
+        {
+            name = "RVM Model Input",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        _modelInputTexture.Create();
         if (!CreateAlphaTextures())
         {
             NativePlugin.RvmDestroy(_plugin);
@@ -272,8 +296,8 @@ public sealed partial class MatteGenerator
             return Output.width > 0 && Output.height > 0;
 
         _ownedOutput = new RenderTexture(
-            ModelInputWidth,
-            ModelInputHeight,
+            NormalizedInputWidth,
+            NormalizedInputHeight,
             0,
             GraphicsFormat.R8G8B8A8_UNorm
         )
@@ -296,37 +320,55 @@ public sealed partial class MatteGenerator
             return false;
         }
 
-        _alphaTextures = new Texture2D[count];
+        _alphaTextures = new (Texture2D, Texture2D)[count];
         for (var index = 0; index < count; index++)
         {
-            var result = NativePlugin.RvmGetAlphaTextureInfo(
+            var result = NativePlugin.RvmGetAlphaCoefficientTextures(
                 _plugin,
                 index,
                 out var width,
                 out var height,
-                out var pointer
+                out var gain,
+                out var bias
             );
             if (result != 1 || width != ModelInputWidth ||
-                height != ModelInputHeight || pointer == IntPtr.Zero)
+                height != ModelInputHeight ||
+                gain == IntPtr.Zero || bias == IntPtr.Zero)
             {
                 DestroyAlphaTextures();
                 SetError($"Could not obtain GPU alpha slot {index}.");
                 return false;
             }
 
-            _alphaTextures[index] = Texture2D.CreateExternalTexture(
-                width,
-                height,
-                TextureFormat.R8,
-                false,
-                true,
-                pointer
+            _alphaTextures[index] = (
+                CreateCoefficientTexture(gain, width, height, $"RVM Alpha Gain {index}"),
+                CreateCoefficientTexture(bias, width, height, $"RVM Alpha Bias {index}")
             );
-            _alphaTextures[index].name = $"RVM Alpha Slot {index}";
-            _alphaTextures[index].filterMode = FilterMode.Bilinear;
-            _alphaTextures[index].wrapMode = TextureWrapMode.Clamp;
         }
         return true;
+    }
+
+    // Bilinear filtering performs the coefficient upsampling, so it is part of the
+    // alpha reconstruction rather than a display choice.
+    static Texture2D CreateCoefficientTexture(
+        IntPtr pointer,
+        int width,
+        int height,
+        string name
+    )
+    {
+        var texture = Texture2D.CreateExternalTexture(
+            width,
+            height,
+            TextureFormat.RHalf,
+            false,
+            true,
+            pointer
+        );
+        texture.name = name;
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        return texture;
     }
 
     // Frame processing
@@ -411,15 +453,17 @@ public sealed partial class MatteGenerator
             return;
         }
 
-        // Both samples use one UV so scaling to an arbitrary output size cannot
+        // All samples use one UV so scaling to an arbitrary output size cannot
         // introduce a color/matte alignment difference. The format decides whether
         // the color survives or every available color channel receives the matte.
+        var (gain, bias) = _alphaTextures[slotIndex];
+        _outputMaterial.SetTexture("_BiasTex", bias);
         _outputMaterial.SetTexture("_ColorTex", _inputTexture);
         _outputMaterial.SetFloat(
             "_OutputHasAlpha",
             GraphicsFormatUtility.HasAlphaChannel(output.graphicsFormat) ? 1 : 0
         );
-        Graphics.Blit(_alphaTextures[slotIndex], output, _outputMaterial);
+        Graphics.Blit(gain, output, _outputMaterial);
         // RenderTexture.updateCount doesn't change for render-target writes. This
         // counter advances when the matching composite enters Unity's graphics
         // stream, giving the demo a CPU-visible completion signal without making
@@ -495,7 +539,11 @@ public sealed partial class MatteGenerator
     void DestroyAlphaTextures()
     {
         if (_alphaTextures == null) return;
-        foreach (var texture in _alphaTextures) Destroy(texture);
+        foreach (var (gain, bias) in _alphaTextures)
+        {
+            Destroy(gain);
+            Destroy(bias);
+        }
         _alphaTextures = null;
     }
 

@@ -70,12 +70,16 @@ RVM_EXPORT int RVMGetAlphaSlotCount(void *handle)
     return rvm::GetAlphaSlotCount(static_cast<rvm::Context *>(handle));
 }
 
-RVM_EXPORT int RVMGetAlphaTextureInfo(
+// Each alpha slot exposes two R16Float textures: the guided filter gain and bias.
+// The entry point was renamed with the signature so that a stale binary or managed
+// declaration fails to bind instead of misreading the extra pointer.
+RVM_EXPORT int RVMGetAlphaCoefficientTextures(
     void *handle,
     int slotIndex,
     int *width,
     int *height,
-    void **nativeTexture
+    void **gainTexture,
+    void **biasTexture
 )
 {
     return rvm::GetAlphaTextureInfo(
@@ -83,7 +87,8 @@ RVM_EXPORT int RVMGetAlphaTextureInfo(
         slotIndex,
         width,
         height,
-        nativeTexture
+        gainTexture,
+        biasTexture
     );
 }
 

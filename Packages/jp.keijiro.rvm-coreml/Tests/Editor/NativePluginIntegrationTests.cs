@@ -20,10 +20,10 @@ public sealed class NativePluginIntegrationTests
 {
     const string LibraryName = "RVMPlugin";
     const string ModelPackagePath = "Runtime/Models/" +
-        "rvm_mobilenetv3_1280x720_s0.375_int8.mlmodel";
+        "rvm_mobilenetv3_480x270_fp16.mlpackage";
     const int ErrorCapacity = 1024;
-    const int InputWidth = 1280;
-    const int InputHeight = 720;
+    const int InputWidth = 480;
+    const int InputHeight = 270;
     const int AlphaSlotCount = 3;
 
     IntPtr _handle;
@@ -80,15 +80,16 @@ public sealed class NativePluginIntegrationTests
 
     [DllImport(
         LibraryName,
-        EntryPoint = "RVMGetAlphaTextureInfo",
+        EntryPoint = "RVMGetAlphaCoefficientTextures",
         CallingConvention = CallingConvention.Cdecl
     )]
-    static extern int RvmGetAlphaTextureInfo(
+    static extern int RvmGetAlphaCoefficientTextures(
         IntPtr handle,
         int slotIndex,
         out int width,
         out int height,
-        out IntPtr nativeTexture
+        out IntPtr gainTexture,
+        out IntPtr biasTexture
     );
 
     [DllImport(
@@ -195,17 +196,20 @@ public sealed class NativePluginIntegrationTests
         Assert.That(count, Is.EqualTo(AlphaSlotCount));
         for (var index = 0; index < count; index++)
         {
-            var result = RvmGetAlphaTextureInfo(
+            var result = RvmGetAlphaCoefficientTextures(
                 _handle,
                 index,
                 out var width,
                 out var height,
-                out var texture
+                out var gain,
+                out var bias
             );
             Assert.That(result, Is.EqualTo(1), $"Alpha slot {index} is unavailable.");
             Assert.That(width, Is.EqualTo(InputWidth));
             Assert.That(height, Is.EqualTo(InputHeight));
-            Assert.That(texture, Is.Not.EqualTo(IntPtr.Zero));
+            Assert.That(gain, Is.Not.EqualTo(IntPtr.Zero));
+            Assert.That(bias, Is.Not.EqualTo(IntPtr.Zero));
+            Assert.That(gain, Is.Not.EqualTo(bias));
         }
     }
 

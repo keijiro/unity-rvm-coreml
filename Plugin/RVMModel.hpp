@@ -11,8 +11,10 @@
 namespace rvm
 {
 
-constexpr int InputWidth = 1280;
-constexpr int InputHeight = 720;
+// The model runs at RVM's internal resolution: 1280 x 720 at downsample ratio 0.375.
+// Its alpha coefficient outputs share this size; Unity upsamples them to the output.
+constexpr int InputWidth = 480;
+constexpr int InputHeight = 270;
 
 class Model final
 {
@@ -26,7 +28,8 @@ public:
     bool Load(const char *path, ComputeUnits computeUnits, std::string &error);
     bool Predict(
         CVPixelBufferRef input,
-        CVPixelBufferRef alphaOutput,
+        CVPixelBufferRef gainOutput,
+        CVPixelBufferRef biasOutput,
         double &inferenceMilliseconds,
         std::string &error
     );

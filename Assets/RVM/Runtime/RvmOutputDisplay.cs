@@ -80,7 +80,7 @@ public sealed class RvmOutputDisplay : MonoBehaviour
             new Vector4(source.width, source.height, 0, 0)
         );
         _preprocessMaterial.SetFloat("_TargetAspect", (float)width / height);
-        Graphics.Blit(source, _presentedColorTexture, _preprocessMaterial);
+        Graphics.Blit(source, _presentedColorTexture, _preprocessMaterial, 0);
         _displayDirty = true;
     }
 

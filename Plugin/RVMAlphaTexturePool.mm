@@ -26,11 +26,18 @@ enum class SlotState
     GPUInFlight
 };
 
-struct AlphaSlot
+constexpr int CoefficientCount = 2;
+
+struct CoefficientSurface
 {
     CVPixelBufferRef pixelBuffer = nullptr;
     CVMetalTextureRef textureView = nullptr;
     __strong id<MTLTexture> texture = nil;
+};
+
+struct AlphaSlot
+{
+    std::array<CoefficientSurface, CoefficientCount> surfaces;
     SlotState state = SlotState::Free;
 
     // A fence from an older use of this slot must not release storage that has since
@@ -50,9 +57,12 @@ struct AlphaTexturePool::Impl
     {
         for (auto &slot : slots)
         {
-            slot.texture = nil;
-            if (slot.textureView != nullptr) CFRelease(slot.textureView);
-            if (slot.pixelBuffer != nullptr) CFRelease(slot.pixelBuffer);
+            for (auto &surface : slot.surfaces)
+            {
+                surface.texture = nil;
+                if (surface.textureView != nullptr) CFRelease(surface.textureView);
+                if (surface.pixelBuffer != nullptr) CFRelease(surface.pixelBuffer);
+            }
         }
         if (textureCache != nullptr) CFRelease(textureCache);
     }
@@ -94,45 +104,48 @@ bool AlphaTexturePool::Initialize(std::string &error)
         (id)kCVPixelBufferIOSurfacePropertiesKey: @{}
     };
     for (auto &slot : _impl->slots)
+    for (auto &surface : slot.surfaces)
     {
+        // The coefficients are signed and unbounded, so they stay in half precision,
+        // which is also the format Core ML computes them in.
         status = CVPixelBufferCreate(
             kCFAllocatorDefault,
             InputWidth,
             InputHeight,
-            kCVPixelFormatType_OneComponent8,
+            kCVPixelFormatType_OneComponent16Half,
             (__bridge CFDictionaryRef)attributes,
-            &slot.pixelBuffer
+            &surface.pixelBuffer
         );
-        if (status != kCVReturnSuccess || slot.pixelBuffer == nullptr ||
-            CVPixelBufferGetIOSurface(slot.pixelBuffer) == nullptr)
+        if (status != kCVReturnSuccess || surface.pixelBuffer == nullptr ||
+            CVPixelBufferGetIOSurface(surface.pixelBuffer) == nullptr)
         {
-            error = "Could not create an IOSurface-backed alpha buffer.";
+            error = "Could not create an IOSurface-backed alpha coefficient buffer.";
             return false;
         }
 
         status = CVMetalTextureCacheCreateTextureFromImage(
             kCFAllocatorDefault,
             _impl->textureCache,
-            slot.pixelBuffer,
+            surface.pixelBuffer,
             nullptr,
-            MTLPixelFormatR8Unorm,
+            MTLPixelFormatR16Float,
             InputWidth,
             InputHeight,
             0,
-            &slot.textureView
+            &surface.textureView
         );
-        if (status != kCVReturnSuccess || slot.textureView == nullptr)
+        if (status != kCVReturnSuccess || surface.textureView == nullptr)
         {
-            error = "Could not create a Metal alpha texture view.";
+            error = "Could not create a Metal alpha coefficient texture view.";
             return false;
         }
 
         // textureView owns the CV-to-Metal relationship. The strong Objective-C
         // reference keeps the exported id<MTLTexture> alive for Unity as well.
-        slot.texture = CVMetalTextureGetTexture(slot.textureView);
-        if (slot.texture == nil)
+        surface.texture = CVMetalTextureGetTexture(surface.textureView);
+        if (surface.texture == nil)
         {
-            error = "The alpha texture view did not contain a Metal texture.";
+            error = "The alpha coefficient texture view did not contain a Metal texture.";
             return false;
         }
     }
@@ -148,15 +161,19 @@ int AlphaTexturePool::GetTextureInfo(
     int slotIndex,
     int *width,
     int *height,
-    void **nativeTexture
+    void **gainTexture,
+    void **biasTexture
 ) const
 {
     if (slotIndex < 0 || slotIndex >= SlotCount) return -1;
     const auto &slot = _impl->slots[static_cast<size_t>(slotIndex)];
-    if (slot.texture == nil) return -1;
+    auto gain = slot.surfaces[static_cast<size_t>(AlphaCoefficient::Gain)].texture;
+    auto bias = slot.surfaces[static_cast<size_t>(AlphaCoefficient::Bias)].texture;
+    if (gain == nil || bias == nil) return -1;
     if (width != nullptr) *width = InputWidth;
     if (height != nullptr) *height = InputHeight;
-    if (nativeTexture != nullptr) *nativeTexture = (__bridge void *)slot.texture;
+    if (gainTexture != nullptr) *gainTexture = (__bridge void *)gain;
+    if (biasTexture != nullptr) *biasTexture = (__bridge void *)bias;
     return 1;
 }
 
@@ -197,10 +214,14 @@ void AlphaTexturePool::MarkReady(int slotIndex)
     _impl->slots[static_cast<size_t>(slotIndex)].state = SlotState::Ready;
 }
 
-CVPixelBufferRef AlphaTexturePool::GetPixelBuffer(int slotIndex) const
+CVPixelBufferRef AlphaTexturePool::GetPixelBuffer(
+    int slotIndex,
+    AlphaCoefficient coefficient
+) const
 {
     if (slotIndex < 0 || slotIndex >= SlotCount) return nullptr;
-    return _impl->slots[static_cast<size_t>(slotIndex)].pixelBuffer;
+    const auto &slot = _impl->slots[static_cast<size_t>(slotIndex)];
+    return slot.surfaces[static_cast<size_t>(coefficient)].pixelBuffer;
 }
 
 uint64_t AlphaTexturePool::GetGeneration(int slotIndex) const

@@ -84,15 +84,16 @@ internal static class NativePlugin
 
     [DllImport(
         LibraryName,
-        EntryPoint = "RVMGetAlphaTextureInfo",
+        EntryPoint = "RVMGetAlphaCoefficientTextures",
         CallingConvention = CallingConvention.Cdecl
     )]
-    internal static extern int RvmGetAlphaTextureInfo(
+    internal static extern int RvmGetAlphaCoefficientTextures(
         IntPtr handle,
         int slotIndex,
         out int width,
         out int height,
-        out IntPtr nativeTexture
+        out IntPtr gainTexture,
+        out IntPtr biasTexture
     );
 
     [DllImport(
@@ -208,17 +209,19 @@ internal static class NativePlugin
     internal static int RvmGetInputHeight(IntPtr handle) => 0;
     internal static int RvmGetAlphaSlotCount(IntPtr handle) => 0;
 
-    internal static int RvmGetAlphaTextureInfo(
+    internal static int RvmGetAlphaCoefficientTextures(
         IntPtr handle,
         int slotIndex,
         out int width,
         out int height,
-        out IntPtr nativeTexture
+        out IntPtr gainTexture,
+        out IntPtr biasTexture
     )
     {
         width = 0;
         height = 0;
-        nativeTexture = IntPtr.Zero;
+        gainTexture = IntPtr.Zero;
+        biasTexture = IntPtr.Zero;
         return -1;
     }
 

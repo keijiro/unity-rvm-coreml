@@ -97,7 +97,7 @@ bool ValidateMultiArrayFeature(
     NSDictionary<NSString *, MLFeatureDescription *> *features,
     NSString *name,
     const std::array<int, 4> &shape,
-    bool optional,
+    bool isOutput,
     std::string &error
 )
 {
@@ -106,12 +106,12 @@ bool ValidateMultiArrayFeature(
 
     // Core ML may omit a fixed output shape from the model description, so outputs
     // accept an empty constraint and are checked again against actual prediction data.
-    auto shapeMatches = optional ? MatchesShape(constraint.shape, shape) :
-                                  (constraint.shape.count == 0 ||
-                                   MatchesShape(constraint.shape, shape));
+    auto shapeMatches = isOutput ? (constraint.shape.count == 0 ||
+                                    MatchesShape(constraint.shape, shape)) :
+                                   MatchesShape(constraint.shape, shape);
     if (description == nil || description.type != MLFeatureTypeMultiArray || constraint == nil ||
-        constraint.dataType != MLMultiArrayDataTypeFloat32 || !shapeMatches ||
-        description.isOptional != optional)
+        constraint.dataType != MLMultiArrayDataTypeFloat16 || !shapeMatches ||
+        description.isOptional)
     {
         error = "Unexpected Core ML recurrent feature: " +
                 std::string(name.UTF8String ?: "<unknown>") + ".";
@@ -139,26 +139,19 @@ bool ValidateModelDescription(MLModel *model, std::string &error)
             error
         ))
         return false;
-    if (!ValidateImageFeature(
-            outputs,
-            @"fgr",
-            InputWidth,
-            InputHeight,
-            kCVPixelFormatType_32BGRA,
-            false,
-            error
-        ))
-        return false;
-    if (!ValidateImageFeature(
-            outputs,
-            @"pha",
-            InputWidth,
-            InputHeight,
-            kCVPixelFormatType_OneComponent8,
-            false,
-            error
-        ))
-        return false;
+    for (NSString *name in @[@"pha_gain", @"pha_bias"])
+    {
+        if (!ValidateImageFeature(
+                outputs,
+                name,
+                InputWidth,
+                InputHeight,
+                kCVPixelFormatType_OneComponent16Half,
+                false,
+                error
+            ))
+            return false;
+    }
 
     for (auto index = 0; index < RecurrentCount; index++)
     {
@@ -166,7 +159,7 @@ bool ValidateModelDescription(MLModel *model, std::string &error)
                 inputs,
                 InputStateNames[static_cast<size_t>(index)],
                 RecurrentShapes[static_cast<size_t>(index)],
-                true,
+                false,
                 error
             ))
             return false;
@@ -174,7 +167,7 @@ bool ValidateModelDescription(MLModel *model, std::string &error)
                 outputs,
                 OutputStateNames[static_cast<size_t>(index)],
                 RecurrentShapes[static_cast<size_t>(index)],
-                false,
+                true,
                 error
             ))
             return false;
@@ -182,10 +175,42 @@ bool ValidateModelDescription(MLModel *model, std::string &error)
     return true;
 }
 
+NSArray<MLMultiArray *> *CreateZeroStates(std::string &error)
+{
+    // The converted model declares its states as required inputs, so the first frame
+    // after load or reset feeds explicit zeros, matching upstream RVM's initial state.
+    // Core ML never mutates inputs, so one zero set serves every reset.
+    auto states = [NSMutableArray<MLMultiArray *> arrayWithCapacity:RecurrentCount];
+    for (const auto &shape : RecurrentShapes)
+    {
+        NSError *stateError = nil;
+        auto state = [[MLMultiArray alloc]
+            initWithShape:@[@(shape[0]), @(shape[1]), @(shape[2]), @(shape[3])]
+                 dataType:MLMultiArrayDataTypeFloat16
+                    error:&stateError];
+        if (state == nil)
+        {
+            error = ErrorString(stateError);
+            return nil;
+        }
+        [state getMutableBytesWithHandler:^(
+            void *bytes,
+            NSInteger size,
+            NSArray<NSNumber *> *
+        ) {
+            std::memset(bytes, 0, static_cast<size_t>(size));
+        }];
+        [states addObject:state];
+    }
+    return [states copy];
+}
+
 NSURL *ResolveModelURL(NSString *path, NSError **error)
 {
     auto sourceURL = [NSURL fileURLWithPath:path];
-    if ([path.pathExtension caseInsensitiveCompare:@"mlmodel"] != NSOrderedSame)
+    auto extension = path.pathExtension;
+    if ([extension caseInsensitiveCompare:@"mlmodel"] != NSOrderedSame &&
+        [extension caseInsensitiveCompare:@"mlpackage"] != NSOrderedSame)
         return sourceURL;
 
     // Compilation is expensive enough to disrupt iteration in the Editor. A stable
@@ -229,6 +254,7 @@ NSURL *ResolveModelURL(NSString *path, NSError **error)
 struct Model::Impl
 {
     __strong MLModel *model = nil;
+    __strong NSArray<MLMultiArray *> *zeroStates = nil;
     __strong NSArray<MLMultiArray *> *recurrentStates = nil;
 };
 
@@ -272,15 +298,19 @@ bool Model::Load(const char *path, ComputeUnits computeUnits, std::string &error
         return false;
     }
     if (!ValidateModelDescription(model, error)) return false;
+    auto zeroStates = CreateZeroStates(error);
+    if (zeroStates == nil) return false;
 
     _impl->model = model;
-    _impl->recurrentStates = nil;
+    _impl->zeroStates = zeroStates;
+    _impl->recurrentStates = zeroStates;
     return true;
 }
 
 bool Model::Predict(
     CVPixelBufferRef input,
-    CVPixelBufferRef alphaOutput,
+    CVPixelBufferRef gainOutput,
+    CVPixelBufferRef biasOutput,
     double &inferenceMilliseconds,
     std::string &error
 )
@@ -289,16 +319,13 @@ bool Model::Predict(
     auto sourceValue = [MLFeatureValue featureValueWithPixelBuffer:input];
     auto inputs = [NSMutableDictionary<NSString *, id> dictionaryWithObject:sourceValue
                                                                      forKey:@"src"];
-    if (_impl->recurrentStates != nil)
+    for (auto index = 0; index < RecurrentCount; index++)
     {
-        // Recurrent inputs are optional only for the first frame. Thereafter each
-        // successful prediction feeds its validated outputs into the next request.
-        for (auto index = 0; index < RecurrentCount; index++)
-        {
-            auto state = _impl->recurrentStates[static_cast<NSUInteger>(index)];
-            inputs[InputStateNames[static_cast<size_t>(index)]] =
-                [MLFeatureValue featureValueWithMultiArray:state];
-        }
+        // Each successful prediction feeds its validated outputs into the next
+        // request; the first frame after load or reset receives the zero set.
+        auto state = _impl->recurrentStates[static_cast<NSUInteger>(index)];
+        inputs[InputStateNames[static_cast<size_t>(index)]] =
+            [MLFeatureValue featureValueWithMultiArray:state];
     }
 
     auto provider = [[MLDictionaryFeatureProvider alloc]
@@ -310,10 +337,13 @@ bool Model::Predict(
         return false;
     }
 
-    // Binding Core ML directly to the pool's IOSurface avoids a full-frame copy and
-    // lets Unity sample the same storage through its Metal texture view.
+    // Binding Core ML directly to the pool's IOSurfaces avoids copying the outputs
+    // and lets Unity sample the same storage through its Metal texture views.
     auto options = [MLPredictionOptions new];
-    options.outputBackings = @{ @"pha": (__bridge id)alphaOutput };
+    options.outputBackings = @{
+        @"pha_gain": (__bridge id)gainOutput,
+        @"pha_bias": (__bridge id)biasOutput
+    };
     auto start = std::chrono::steady_clock::now();
     auto prediction = [_impl->model predictionFromFeatures:provider
                                              options:options
@@ -325,10 +355,11 @@ bool Model::Predict(
         return false;
     }
 
-    auto alpha = [prediction featureValueForName:@"pha"].imageBufferValue;
-    if (alpha != alphaOutput)
+    auto gain = [prediction featureValueForName:@"pha_gain"].imageBufferValue;
+    auto bias = [prediction featureValueForName:@"pha_bias"].imageBufferValue;
+    if (gain != gainOutput || bias != biasOutput)
     {
-        error = "Core ML rejected the requested alpha output backing.";
+        error = "Core ML rejected the requested alpha coefficient output backings.";
         return false;
     }
 
@@ -338,7 +369,7 @@ bool Model::Predict(
         auto state = [prediction
             featureValueForName:OutputStateNames[static_cast<size_t>(index)]
         ].multiArrayValue;
-        if (state == nil || state.dataType != MLMultiArrayDataTypeFloat32 ||
+        if (state == nil || state.dataType != MLMultiArrayDataTypeFloat16 ||
             !MatchesShape(state.shape, RecurrentShapes[static_cast<size_t>(index)]))
         {
             error = "The model returned an invalid recurrent state.";
@@ -357,7 +388,7 @@ bool Model::Predict(
 
 void Model::ResetState()
 {
-    _impl->recurrentStates = nil;
+    _impl->recurrentStates = _impl->zeroStates;
 }
 
 CVPixelBufferRef CreateInputPixelBuffer(

@@ -9,6 +9,14 @@
 namespace rvm
 {
 
+// Each slot stores one alpha result as the two low-resolution guided filter
+// coefficients from which Unity reconstructs full-resolution alpha.
+enum class AlphaCoefficient
+{
+    Gain = 0,
+    Bias = 1
+};
+
 class AlphaTexturePool final
 {
 public:
@@ -20,7 +28,13 @@ public:
 
     bool Initialize(std::string &error);
     int GetSlotCount() const;
-    int GetTextureInfo(int slotIndex, int *width, int *height, void **nativeTexture) const;
+    int GetTextureInfo(
+        int slotIndex,
+        int *width,
+        int *height,
+        void **gainTexture,
+        void **biasTexture
+    ) const;
 
     // Context owns the mutex because slot transitions and its ready-result metadata
     // must change atomically. Pool methods intentionally do not lock independently.
@@ -28,7 +42,7 @@ public:
     int Acquire();
     void Cancel(int slotIndex);
     void MarkReady(int slotIndex);
-    CVPixelBufferRef GetPixelBuffer(int slotIndex) const;
+    CVPixelBufferRef GetPixelBuffer(int slotIndex, AlphaCoefficient coefficient) const;
     uint64_t GetGeneration(int slotIndex) const;
     int MarkGPUInFlight(int slotIndex, uint64_t generation);
     int Release(int slotIndex, uint64_t generation);

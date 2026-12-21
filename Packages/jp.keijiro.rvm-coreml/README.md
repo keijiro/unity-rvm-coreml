@@ -8,7 +8,7 @@ and Metal.
 ## Running the demo
 
 Open the project with Unity `6000.6.1f1`, then run `Assets/Main.unity`. The
-Editor and standalone player require Metal and macOS 13 or newer.
+Editor and standalone player require Metal and macOS 14 or newer.
 
 To use a video file as the source, place it in `Assets/StreamingAssets`. The
 demo scans this folder automatically and lists available videos in the source
@@ -59,15 +59,13 @@ load and error state.
 
 ## Model and attribution
 
-The bundled model is
-`rvm_mobilenetv3_1280x720_s0.375_int8.mlmodel` from
-[PeterL1n/RobustVideoMatting][rvm], release `v1.0.0`. It uses MobileNetV3, a
-fixed 1280 × 720 input, downsample ratio 0.375, and INT8-quantized weights.
-Its SHA-256 is:
-
-```text
-68efe6e7a23d5337fb4f935f77e83b0ec3cc823803083953eb18f4cc0549d794
-```
+The bundled model, `rvm_mobilenetv3_480x270_fp16.mlpackage`, is converted
+from the MobileNetV3 checkpoint of [PeterL1n/RobustVideoMatting][rvm], release
+`v1.0.0`. It runs the network at 480 × 270 (1280 × 720 at downsample ratio
+0.375) as an FP16 ML Program. The full-resolution step of RVM's guided filter
+runs in a Unity shader. [Model/README.md][conversion] describes the conversion,
+the reasoning behind this split, and measurements against the official Core ML
+models.
 
 RVM is described in *Robust High-Resolution Video Matting with Temporal
 Guidance* (Lin et al., WACV 2022). See [THIRD_PARTY_NOTICES.md][notices] for
@@ -89,3 +87,4 @@ generation rate and intermediate frames are dropped.
 
 [rvm]: https://github.com/PeterL1n/RobustVideoMatting
 [notices]: Packages/jp.keijiro.rvm-coreml/THIRD_PARTY_NOTICES.md
+[conversion]: Model/README.md
