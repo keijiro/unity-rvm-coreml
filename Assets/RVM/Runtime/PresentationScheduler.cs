@@ -5,7 +5,7 @@ namespace Rvm.CoreML.Demo
 
 internal sealed class PresentationScheduler
 {
-    public bool MatteTriggeredSync { get; private set; }
+    public bool LockStepSync { get; private set; }
     public bool HasBoundary { get; private set; }
     public ulong BoundarySequence { get; private set; }
     public bool BoundaryComplete { get; private set; }
@@ -14,15 +14,15 @@ internal sealed class PresentationScheduler
     public double NextPresentationTime { get; private set; }
 
     public bool ShouldPresentFirst =>
-        MatteTriggeredSync && HasBoundary && !HasPresentedFrame;
+        !LockStepSync && HasBoundary && !HasPresentedFrame;
 
     public bool ShouldCompleteBoundary =>
         HasBoundary && BoundaryComplete &&
-        (!MatteTriggeredSync || PresentedSequence == BoundarySequence);
+        (LockStepSync || PresentedSequence == BoundarySequence);
 
-    public void Reset(bool matteTriggeredSync)
+    public void Reset(bool lockStepSync)
     {
-        MatteTriggeredSync = matteTriggeredSync;
+        LockStepSync = lockStepSync;
         HasBoundary = false;
         BoundarySequence = 0;
         BoundaryComplete = false;
@@ -51,7 +51,7 @@ internal sealed class PresentationScheduler
     }
 
     public bool ShouldAdvance(double currentTime) =>
-        MatteTriggeredSync && HasBoundary && HasPresentedFrame &&
+        !LockStepSync && HasBoundary && HasPresentedFrame &&
         PresentedSequence < BoundarySequence && currentTime >= NextPresentationTime;
 
     public void Present(

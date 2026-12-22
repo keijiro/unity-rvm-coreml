@@ -18,19 +18,19 @@ public sealed class RvmDemoView : MonoBehaviour
     Image _compositeImage;
     Label _statusLabel;
     DropdownField _sourceDropdown;
-    Toggle _matteTriggeredSyncToggle;
+    Toggle _lockStepSyncToggle;
     Texture _inputTexture;
     Texture _alphaTexture;
     Texture _compositeTexture;
     int _uiVersion = -1;
     int _selectedSourceIndex = -1;
-    bool _matteTriggeredSync;
+    bool _lockStepSync;
     string _statusMessage;
     string _errorMessage;
     double _inferenceTime;
 
     internal event Action<int> SourceSelectionChanged;
-    internal event Action<bool> MatteTriggeredSyncChanged;
+    internal event Action<bool> LockStepSyncChanged;
 
     internal void Initialize()
     {
@@ -69,10 +69,10 @@ public sealed class RvmDemoView : MonoBehaviour
             _sourceDropdown.SetValueWithoutNotify(string.Empty);
     }
 
-    internal void SetMatteTriggeredSync(bool enabled)
+    internal void SetLockStepSync(bool enabled)
     {
-        _matteTriggeredSync = enabled;
-        _matteTriggeredSyncToggle?.SetValueWithoutNotify(enabled);
+        _lockStepSync = enabled;
+        _lockStepSyncToggle?.SetValueWithoutNotify(enabled);
     }
 
     internal void SetImages(
@@ -109,14 +109,14 @@ public sealed class RvmDemoView : MonoBehaviour
         _compositeImage = root.Q<Image>("compositeImage");
         _statusLabel = root.Q<Label>("statusLabel");
         _sourceDropdown = root.Q<DropdownField>("sourceDropdown");
-        _matteTriggeredSyncToggle = root.Q<Toggle>("matteTriggeredSyncToggle");
+        _lockStepSyncToggle = root.Q<Toggle>("lockStepSyncToggle");
 
         _cameraImage.scaleMode = ScaleMode.ScaleToFit;
         _alphaImage.scaleMode = ScaleMode.ScaleToFit;
         _compositeImage.scaleMode = ScaleMode.ScaleToFit;
         _cameraImage.uv = new Rect(0, 0, 1, 1);
         BindSourceDropdown();
-        BindMatteTriggeredSyncToggle();
+        BindLockStepSyncToggle();
         SetImages(_inputTexture, _alphaTexture, _compositeTexture, true);
         RefreshStatus();
     }
@@ -125,12 +125,12 @@ public sealed class RvmDemoView : MonoBehaviour
     {
         if (_sourceDropdown != null)
             _sourceDropdown.UnregisterValueChangedCallback(OnSourceDropdownChanged);
-        if (_matteTriggeredSyncToggle != null)
-            _matteTriggeredSyncToggle.UnregisterValueChangedCallback(
-                OnMatteTriggeredSyncChanged
+        if (_lockStepSyncToggle != null)
+            _lockStepSyncToggle.UnregisterValueChangedCallback(
+                OnLockStepSyncChanged
             );
         _sourceDropdown = null;
-        _matteTriggeredSyncToggle = null;
+        _lockStepSyncToggle = null;
         _cameraImage = null;
         _alphaImage = null;
         _compositeImage = null;
@@ -148,16 +148,16 @@ public sealed class RvmDemoView : MonoBehaviour
         _sourceDropdown.RegisterValueChangedCallback(OnSourceDropdownChanged);
     }
 
-    void BindMatteTriggeredSyncToggle()
+    void BindLockStepSyncToggle()
     {
-        if (_matteTriggeredSyncToggle == null) return;
+        if (_lockStepSyncToggle == null) return;
 
-        _matteTriggeredSyncToggle.UnregisterValueChangedCallback(
-            OnMatteTriggeredSyncChanged
+        _lockStepSyncToggle.UnregisterValueChangedCallback(
+            OnLockStepSyncChanged
         );
-        _matteTriggeredSyncToggle.SetValueWithoutNotify(_matteTriggeredSync);
-        _matteTriggeredSyncToggle.RegisterValueChangedCallback(
-            OnMatteTriggeredSyncChanged
+        _lockStepSyncToggle.SetValueWithoutNotify(_lockStepSync);
+        _lockStepSyncToggle.RegisterValueChangedCallback(
+            OnLockStepSyncChanged
         );
     }
 
@@ -167,10 +167,10 @@ public sealed class RvmDemoView : MonoBehaviour
         SourceSelectionChanged?.Invoke(_selectedSourceIndex);
     }
 
-    void OnMatteTriggeredSyncChanged(ChangeEvent<bool> change)
+    void OnLockStepSyncChanged(ChangeEvent<bool> change)
     {
-        _matteTriggeredSync = change.newValue;
-        MatteTriggeredSyncChanged?.Invoke(change.newValue);
+        _lockStepSync = change.newValue;
+        LockStepSyncChanged?.Invoke(change.newValue);
     }
 
     void RefreshStatus()

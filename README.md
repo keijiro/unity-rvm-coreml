@@ -71,19 +71,17 @@ RVM is described in *Robust High-Resolution Video Matting with Temporal
 Guidance* (Lin et al., WACV 2022). See [THIRD_PARTY_NOTICES.md][notices] for
 upstream licensing information.
 
-## Demo matte-triggered synchronization
+## Demo presentation synchronization
 
-The demo implements matte-triggered synchronization to keep video presentation
-from slowing down to the RVM inference rate. The demo snapshots each accepted
-source frame so that video can advance independently while each completed matte
+The demo snapshots each accepted source frame so that each completed matte
 remains paired with the exact frame used for inference.
 
-With **Matte-Triggered Sync** enabled (the default), the demo presents queued
-color frames at the source cadence while RVM runs asynchronously. Intermediate
-frames use the preceding matte, and presentation does not advance past the frame
-currently being processed. When disabled, the demo waits for inference before
-presenting each matched color and matte, so video advances at the matte
-generation rate and intermediate frames are dropped.
+With **Lock-Step Sync** enabled (the default), the demo waits for inference
+before presenting each matched color and matte, so video advances at the matte
+generation rate and intermediate frames are dropped. When disabled, the demo
+presents queued color frames at the source cadence while RVM runs
+asynchronously. Intermediate frames use the preceding matte, and presentation
+does not advance past the frame currently being processed.
 
 [rvm]: https://github.com/PeterL1n/RobustVideoMatting
 [notices]: Packages/jp.keijiro.rvm-coreml/THIRD_PARTY_NOTICES.md

@@ -11,7 +11,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
 {
     const int MaxQueuedFrameCount = 16;
     const long MaxQueuedFrameBytes = 64 * 1024 * 1024;
-    const string MatteTriggeredSyncPreferenceKey = "RVM.MatteTriggeredSync";
+    const string LockStepSyncPreferenceKey = "RVM.LockStepSync";
 
     sealed class QueuedFrame
     {
@@ -42,10 +42,10 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
     ulong _submittedOutputVersion;
     ulong _nextSequence;
     long _queuedFrameBytes;
-    bool _matteTriggeredSync;
+    bool _lockStepSync;
     string _handledInferenceError;
 
-    internal bool MatteTriggeredSync => _matteTriggeredSync;
+    internal bool LockStepSync => _lockStepSync;
     internal string LastError => _generator?.LastError;
     internal double InferenceTime => _generator?.InferenceTime ?? 0;
 
@@ -54,8 +54,8 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
         _generator = GetComponent<MatteGenerator>();
         _display = display;
         _handledInferenceError = null;
-        _matteTriggeredSync = PlayerPrefs.GetInt(
-            MatteTriggeredSyncPreferenceKey,
+        _lockStepSync = PlayerPrefs.GetInt(
+            LockStepSyncPreferenceKey,
             1
         ) != 0;
         ResetPresentation();
@@ -68,10 +68,10 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
         _display = null;
     }
 
-    internal void SetMatteTriggeredSync(bool enabled)
+    internal void SetLockStepSync(bool enabled)
     {
-        _matteTriggeredSync = enabled;
-        PlayerPrefs.SetInt(MatteTriggeredSyncPreferenceKey, enabled ? 1 : 0);
+        _lockStepSync = enabled;
+        PlayerPrefs.SetInt(LockStepSyncPreferenceKey, enabled ? 1 : 0);
         PlayerPrefs.Save();
         ResetSynchronization();
     }
@@ -128,10 +128,10 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
             _generator.OutputVersion != _submittedOutputVersion)
             _presentationScheduler.MarkBoundaryComplete();
 
-        if (_matteTriggeredSync)
-            AdvanceTriggeredPresentation();
+        if (_lockStepSync)
+            AdvanceLockStepPresentation();
         else
-            AdvanceBoundaryOnlyPresentation();
+            AdvanceContinuousPresentation();
 
         TrySubmitBoundary();
         PrunePresentationQueue();
@@ -161,7 +161,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
         return true;
     }
 
-    void AdvanceTriggeredPresentation()
+    void AdvanceContinuousPresentation()
     {
         if (_submittedBoundary == null) return;
 
@@ -174,7 +174,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
             CompleteBoundary();
     }
 
-    void AdvanceBoundaryOnlyPresentation()
+    void AdvanceLockStepPresentation()
     {
         if (_submittedBoundary == null ||
             !_presentationScheduler.BoundaryComplete)
@@ -242,8 +242,8 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
 
         if (_presentationScheduler.ShouldPresentFirst)
             PresentFrame(frame, true);
-        if (!_matteTriggeredSync)
-            DiscardBoundaryOnlyIntermediateFrames();
+        if (_lockStepSync)
+            DiscardLockStepIntermediateFrames();
     }
 
     void PrunePresentationQueue()
@@ -289,7 +289,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
         }
     }
 
-    void DiscardBoundaryOnlyIntermediateFrames()
+    void DiscardLockStepIntermediateFrames()
     {
         var latest = _presentationQueue[^1];
         for (var index = _presentationQueue.Count - 1; index >= 0; index--)
@@ -318,7 +318,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
         _submittedOutputVersion = 0;
         _nextSequence = 0;
         _queuedFrameBytes = 0;
-        _presentationScheduler.Reset(_matteTriggeredSync);
+        _presentationScheduler.Reset(_lockStepSync);
     }
 
     static void ClearTexture(RenderTexture texture)

@@ -22,9 +22,9 @@ public sealed class RvmDemoController : MonoBehaviour
         _source.Initialize();
 
         _view.SourceSelectionChanged += OnSourceSelectionChanged;
-        _view.MatteTriggeredSyncChanged += OnMatteTriggeredSyncChanged;
+        _view.LockStepSyncChanged += OnLockStepSyncChanged;
         _view.SetSources(_source.SourceNames, _source.SelectedSourceIndex);
-        _view.SetMatteTriggeredSync(_presentation.MatteTriggeredSync);
+        _view.SetLockStepSync(_presentation.LockStepSync);
         _view.SetImages(
             _display.InputTexture,
             _display.AlphaTexture,
@@ -61,7 +61,7 @@ public sealed class RvmDemoController : MonoBehaviour
         if (_view != null)
         {
             _view.SourceSelectionChanged -= OnSourceSelectionChanged;
-            _view.MatteTriggeredSyncChanged -= OnMatteTriggeredSyncChanged;
+            _view.LockStepSyncChanged -= OnLockStepSyncChanged;
             _view.Release();
         }
 
@@ -83,10 +83,10 @@ public sealed class RvmDemoController : MonoBehaviour
         _view.SetSelectedSource(_source.SelectedSourceIndex);
     }
 
-    void OnMatteTriggeredSyncChanged(bool enabled)
+    void OnLockStepSyncChanged(bool enabled)
     {
-        _presentation.SetMatteTriggeredSync(enabled);
-        _view.SetMatteTriggeredSync(_presentation.MatteTriggeredSync);
+        _presentation.SetLockStepSync(enabled);
+        _view.SetLockStepSync(_presentation.LockStepSync);
     }
 
     void OnSynchronizationResetRequested() =>
