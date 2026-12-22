@@ -1,6 +1,6 @@
 {
   "name": "jp.keijiro.rvm-coreml",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "displayName": "RVM Core ML",
   "description": "Real-time Robust Video Matting for macOS using Core ML and Metal.",
   "unity": "6000.0",
@@ -13,6 +13,6 @@
   "licensesUrl": "https://github.com/keijiro/unity-rvm-coreml/blob/main/LICENSE",
   "license": "SEE LICENSE IN LICENSE",
   "_upm": {
-    "changelog": "- Added the missing `CHANGELOG.md.meta` file."
+    "changelog": "- Replaced the official INT8 Core ML model with an FP16 ML Program converted<br>  from the upstream PyTorch checkpoint. Inference is about 2.8 times faster on<br>  the GPU and 5.5 times faster on the Neural Engine, and the alpha matches<br>  upstream RVM more closely.<br>- The model now runs at 480 × 270. The package downsamples its input and<br>  reconstructs full-resolution alpha in a shader.<br>- macOS 14 or newer is now required.<br>- Added the model conversion script and its documentation under `Model/`."
   }
 }

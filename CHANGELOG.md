@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-22
 
 - Replaced the official INT8 Core ML model with an FP16 ML Program converted
   from the upstream PyTorch checkpoint. Inference is about 2.8 times faster on
