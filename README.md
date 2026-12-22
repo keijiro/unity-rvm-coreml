@@ -59,6 +59,24 @@ frames and clear recurrent state. `InferenceTime` reports the most recently
 completed Core ML inference in milliseconds; `IsReady` and `LastError` expose
 load and error state.
 
+## Performance
+
+Median `InferenceTime` in milliseconds, measured in a release build of the demo
+playing a 1080p 30 fps video with Lock-Step Sync enabled:
+
+| Device | All | CPU + GPU | CPU + Neural Engine |
+| --- | --- | --- | --- |
+| MacBook Pro (M4 Max), macOS 27.3 | 6.7 | 9.6 | 6.4 |
+| iPhone 15 Pro Max (A17 Pro), iOS 27.2.1 | 18.2 | 51.4 | 17.8 |
+| iPad (A16), iPadOS 27.2.1 | 15.2 | 74.2 | 15.6 |
+
+Each value averages the medians of two runs of 300 frames, taken after 60
+warm-up frames. On iOS, CPU + GPU takes longer than a 30 fps frame interval, so
+`All` or `CPU + Neural Engine` is recommended there. These timings are higher
+than the back-to-back predictions in [Model/README.md][conversion], probably
+because the demo submits only one frame per video frame and shares the GPU with
+rendering.
+
 ## Model and attribution
 
 The bundled model, `rvm_mobilenetv3_480x270_fp16.mlpackage`, is converted
