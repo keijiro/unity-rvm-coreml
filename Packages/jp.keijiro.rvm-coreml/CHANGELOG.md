@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## [1.2.0] - 2026-12-22
 
 - Added iOS support. The iOS player requires iOS 17 or newer and runs on
   devices only.
+- Fixed a warning about releasing the active render texture when
+  `MatteGenerator` is disabled, for example to change `ComputeUnits`.
 
 ## [1.1.0] - 2026-12-22
 
