@@ -44,6 +44,7 @@ public sealed class PresentationPipeline : MonoBehaviour
     string _handledInferenceError;
 
     internal bool LockStepSync => _lockStepSync;
+    internal ComputeUnits ComputeUnits => _generator.ComputeUnits;
     internal string LastError => _generator?.LastError;
     internal double InferenceTime => _generator?.InferenceTime ?? 0;
 
@@ -72,6 +73,18 @@ public sealed class PresentationPipeline : MonoBehaviour
         PlayerPrefs.SetInt(LockStepSyncPreferenceKey, enabled ? 1 : 0);
         PlayerPrefs.Save();
         ResetSynchronization();
+    }
+
+    internal void SetComputeUnits(ComputeUnits units)
+    {
+        if (_generator.ComputeUnits == units) return;
+        ResetSynchronization();
+
+        // MatteGenerator reads ComputeUnits only when OnEnable creates the Core ML
+        // model, so restart it to load the model on the newly selected units.
+        _generator.enabled = false;
+        _generator.ComputeUnits = units;
+        _generator.enabled = true;
     }
 
     internal void Enqueue(SourceFrame source)

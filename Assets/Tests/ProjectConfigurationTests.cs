@@ -33,6 +33,7 @@ public sealed class ProjectConfigurationTests
     {
         var root = LoadAsset<VisualTreeAsset>(MainUIPath).Instantiate();
         AssertElement<DropdownField>(root, "sourceDropdown");
+        AssertElement<EnumField>(root, "computeDropdown");
         AssertElement<Image>(root, "cameraImage");
         AssertElement<Image>(root, "alphaImage");
         AssertElement<Image>(root, "compositeImage");

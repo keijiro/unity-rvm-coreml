@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Rvm.CoreML;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -15,18 +16,21 @@ public sealed class DemoView : MonoBehaviour
     Image _compositeImage;
     Label _statusLabel;
     DropdownField _sourceDropdown;
+    EnumField _computeDropdown;
     Toggle _lockStepSyncToggle;
     Texture _inputTexture;
     Texture _alphaTexture;
     Texture _compositeTexture;
     int _uiVersion = -1;
     int _selectedSourceIndex = -1;
+    ComputeUnits _computeUnits;
     bool _lockStepSync;
     string _statusMessage;
     string _errorMessage;
     double _inferenceTime;
 
     internal event Action<int> SourceSelectionChanged;
+    internal event Action<ComputeUnits> ComputeUnitsChanged;
     internal event Action<bool> LockStepSyncChanged;
 
     internal void Initialize()
@@ -64,6 +68,12 @@ public sealed class DemoView : MonoBehaviour
             _sourceDropdown.SetValueWithoutNotify(_sourceChoices[index]);
         else
             _sourceDropdown.SetValueWithoutNotify(string.Empty);
+    }
+
+    internal void SetComputeUnits(ComputeUnits units)
+    {
+        _computeUnits = units;
+        _computeDropdown?.SetValueWithoutNotify(units);
     }
 
     internal void SetLockStepSync(bool enabled)
@@ -106,6 +116,7 @@ public sealed class DemoView : MonoBehaviour
         _compositeImage = root.Q<Image>("compositeImage");
         _statusLabel = root.Q<Label>("statusLabel");
         _sourceDropdown = root.Q<DropdownField>("sourceDropdown");
+        _computeDropdown = root.Q<EnumField>("computeDropdown");
         _lockStepSyncToggle = root.Q<Toggle>("lockStepSyncToggle");
 
         _cameraImage.scaleMode = ScaleMode.ScaleToFit;
@@ -113,6 +124,7 @@ public sealed class DemoView : MonoBehaviour
         _compositeImage.scaleMode = ScaleMode.ScaleToFit;
         _cameraImage.uv = new Rect(0, 0, 1, 1);
         BindSourceDropdown();
+        BindComputeDropdown();
         BindLockStepSyncToggle();
         SetImages(_inputTexture, _alphaTexture, _compositeTexture, true);
         RefreshStatus();
@@ -122,11 +134,14 @@ public sealed class DemoView : MonoBehaviour
     {
         if (_sourceDropdown != null)
             _sourceDropdown.UnregisterValueChangedCallback(OnSourceDropdownChanged);
+        if (_computeDropdown != null)
+            _computeDropdown.UnregisterValueChangedCallback(OnComputeDropdownChanged);
         if (_lockStepSyncToggle != null)
             _lockStepSyncToggle.UnregisterValueChangedCallback(
                 OnLockStepSyncChanged
             );
         _sourceDropdown = null;
+        _computeDropdown = null;
         _lockStepSyncToggle = null;
         _cameraImage = null;
         _alphaImage = null;
@@ -143,6 +158,15 @@ public sealed class DemoView : MonoBehaviour
         _sourceDropdown.SetEnabled(_sourceChoices.Count > 0);
         SetSelectedSource(_selectedSourceIndex);
         _sourceDropdown.RegisterValueChangedCallback(OnSourceDropdownChanged);
+    }
+
+    void BindComputeDropdown()
+    {
+        if (_computeDropdown == null) return;
+
+        _computeDropdown.UnregisterValueChangedCallback(OnComputeDropdownChanged);
+        _computeDropdown.Init(_computeUnits);
+        _computeDropdown.RegisterValueChangedCallback(OnComputeDropdownChanged);
     }
 
     void BindLockStepSyncToggle()
@@ -162,6 +186,12 @@ public sealed class DemoView : MonoBehaviour
     {
         _selectedSourceIndex = _sourceDropdown.index;
         SourceSelectionChanged?.Invoke(_selectedSourceIndex);
+    }
+
+    void OnComputeDropdownChanged(ChangeEvent<Enum> change)
+    {
+        _computeUnits = (ComputeUnits)change.newValue;
+        ComputeUnitsChanged?.Invoke(_computeUnits);
     }
 
     void OnLockStepSyncChanged(ChangeEvent<bool> change)

@@ -1,3 +1,4 @@
+using Rvm.CoreML;
 using UnityEngine;
 
 namespace Rvm.Demo {
@@ -19,8 +20,10 @@ public sealed class DemoController : MonoBehaviour
         _source.Initialize();
 
         _view.SourceSelectionChanged += OnSourceSelectionChanged;
+        _view.ComputeUnitsChanged += OnComputeUnitsChanged;
         _view.LockStepSyncChanged += OnLockStepSyncChanged;
         _view.SetSources(_source.SourceNames, _source.SelectedSourceIndex);
+        _view.SetComputeUnits(_presentation.ComputeUnits);
         _view.SetLockStepSync(_presentation.LockStepSync);
         _view.SetImages(
             _display.InputTexture,
@@ -58,6 +61,7 @@ public sealed class DemoController : MonoBehaviour
         if (_view != null)
         {
             _view.SourceSelectionChanged -= OnSourceSelectionChanged;
+            _view.ComputeUnitsChanged -= OnComputeUnitsChanged;
             _view.LockStepSyncChanged -= OnLockStepSyncChanged;
             _view.Release();
         }
@@ -78,6 +82,12 @@ public sealed class DemoController : MonoBehaviour
     {
         _source.SelectSource(index);
         _view.SetSelectedSource(_source.SelectedSourceIndex);
+    }
+
+    void OnComputeUnitsChanged(ComputeUnits units)
+    {
+        _presentation.SetComputeUnits(units);
+        _view.SetComputeUnits(_presentation.ComputeUnits);
     }
 
     void OnLockStepSyncChanged(bool enabled)

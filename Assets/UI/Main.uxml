@@ -3,10 +3,14 @@
     <ui:VisualElement name="root" class="screen">
         <ui:VisualElement class="header">
             <ui:VisualElement class="source-group">
-                <ui:VisualElement class="source-control">
-                    <ui:DropdownField name="sourceDropdown" class="source-dropdown" />
-                    <ui:Label text="▾" picking-mode="Ignore" class="source-dropdown-icon" />
+                <ui:VisualElement class="select-control">
+                    <ui:DropdownField name="sourceDropdown" class="select-dropdown" />
+                    <ui:Label text="▾" picking-mode="Ignore" class="select-icon" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="select-control compute-control">
+                <ui:EnumField name="computeDropdown" tooltip="Core ML compute units" class="select-dropdown" />
+                <ui:Label text="▾" picking-mode="Ignore" class="select-icon" />
             </ui:VisualElement>
             <ui:VisualElement class="sync-group">
                 <ui:Toggle name="lockStepSyncToggle" label="Lock-Step Sync" class="sync-toggle" />
