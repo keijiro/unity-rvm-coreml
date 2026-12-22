@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:Style src="../RVM/UI/Main.uss" />
+    <ui:Style src="Main.uss" />
     <ui:VisualElement name="root" class="screen">
         <ui:VisualElement class="header">
             <ui:VisualElement class="source-group">

@@ -1,13 +1,11 @@
 using System.Collections.Generic;
+using Rvm.CoreML;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
-namespace Rvm.CoreML.Demo
-{
+namespace Rvm.Demo {
 
-[MovedFrom(true, "Rvm", "Rvm.Demo")]
 [RequireComponent(typeof(MatteGenerator))]
-public sealed class RvmPresentationPipeline : MonoBehaviour
+public sealed class PresentationPipeline : MonoBehaviour
 {
     const int MaxQueuedFrameCount = 16;
     const long MaxQueuedFrameBytes = 64 * 1024 * 1024;
@@ -36,7 +34,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
     readonly List<QueuedFrame> _presentationQueue = new();
     readonly PresentationScheduler _presentationScheduler = new();
     MatteGenerator _generator;
-    RvmOutputDisplay _display;
+    OutputDisplay _display;
     QueuedFrame _submittedBoundary;
     RenderTexture _submittedOutput;
     ulong _submittedOutputVersion;
@@ -49,7 +47,7 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
     internal string LastError => _generator?.LastError;
     internal double InferenceTime => _generator?.InferenceTime ?? 0;
 
-    internal void Initialize(RvmOutputDisplay display)
+    internal void Initialize(OutputDisplay display)
     {
         _generator = GetComponent<MatteGenerator>();
         _display = display;
@@ -331,4 +329,4 @@ public sealed class RvmPresentationPipeline : MonoBehaviour
     }
 }
 
-} // namespace Rvm.CoreML.Demo
+} // namespace Rvm.Demo

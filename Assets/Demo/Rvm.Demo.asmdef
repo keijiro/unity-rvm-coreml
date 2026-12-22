@@ -1,0 +1,4 @@
+{
+  "name": "Rvm.Demo",
+  "references": ["Rvm.CoreML.Runtime"]
+}

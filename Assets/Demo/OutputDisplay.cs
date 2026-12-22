@@ -1,11 +1,8 @@
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
-namespace Rvm.CoreML.Demo
-{
+namespace Rvm.Demo {
 
-[MovedFrom(true, "Rvm", "Rvm.Demo")]
-public sealed class RvmOutputDisplay : MonoBehaviour
+public sealed class OutputDisplay : MonoBehaviour
 {
     const int InputPass = 0;
     const int AlphaPass = 1;
@@ -180,4 +177,4 @@ public sealed class RvmOutputDisplay : MonoBehaviour
     }
 }
 
-} // namespace Rvm.CoreML.Demo
+} // namespace Rvm.Demo

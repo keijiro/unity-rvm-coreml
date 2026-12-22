@@ -23,9 +23,9 @@ Desktop.ini
 /*_DoNotShip
 /*_ButDontShipItWithYourGame
 
-# Skills
-/skills-lock.json
-/.agents/skills
+# Agents
+/.agents
+/.claude
 
 # Test videos
 /Assets/StreamingAssets/*.mp4

@@ -1,16 +1,13 @@
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
-namespace Rvm.CoreML.Demo
-{
+namespace Rvm.Demo {
 
-[MovedFrom(true, "Rvm", "Rvm.Demo")]
-public sealed class RvmDemoController : MonoBehaviour
+public sealed class DemoController : MonoBehaviour
 {
-    [SerializeField] RvmInputSource _source = null;
-    [SerializeField] RvmPresentationPipeline _presentation = null;
-    [SerializeField] RvmOutputDisplay _display = null;
-    [SerializeField] RvmDemoView _view = null;
+    [SerializeField] DemoInput _source = null;
+    [SerializeField] PresentationPipeline _presentation = null;
+    [SerializeField] OutputDisplay _display = null;
+    [SerializeField] DemoView _view = null;
 
     // MonoBehaviour implementation
 
@@ -93,4 +90,4 @@ public sealed class RvmDemoController : MonoBehaviour
         _presentation.ResetSynchronization();
 }
 
-} // namespace Rvm.CoreML.Demo
+} // namespace Rvm.Demo

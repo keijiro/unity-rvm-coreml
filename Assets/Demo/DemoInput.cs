@@ -4,11 +4,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.Video;
 
-namespace Rvm.CoreML.Demo
-{
+namespace Rvm.Demo {
 
 internal readonly struct SourceFrame
 {
@@ -23,8 +21,7 @@ internal readonly struct SourceFrame
 }
 
 [RequireComponent(typeof(VideoPlayer))]
-[MovedFrom(true, "Rvm", "Rvm.Demo")]
-public sealed class RvmInputSource : MonoBehaviour
+public sealed class DemoInput : MonoBehaviour
 {
     const float CameraStartTimeout = 5;
     const int RequestedCameraWidth = 1280;
@@ -428,4 +425,4 @@ public sealed class RvmInputSource : MonoBehaviour
     void SetStatus(string message) => _statusMessage = message;
 }
 
-} // namespace Rvm.CoreML.Demo
+} // namespace Rvm.Demo

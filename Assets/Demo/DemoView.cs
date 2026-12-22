@@ -1,15 +1,12 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.UIElements;
 
-namespace Rvm.CoreML.Demo
-{
+namespace Rvm.Demo {
 
-[MovedFrom(true, "Rvm", "Rvm.Demo")]
 [RequireComponent(typeof(PanelRenderer))]
-public sealed class RvmDemoView : MonoBehaviour
+public sealed class DemoView : MonoBehaviour
 {
     readonly List<string> _sourceChoices = new();
     PanelRenderer _panelRenderer;
@@ -191,4 +188,4 @@ public sealed class RvmDemoView : MonoBehaviour
     }
 }
 
-} // namespace Rvm.CoreML.Demo
+} // namespace Rvm.Demo

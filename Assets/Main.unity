@@ -221,7 +221,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cdfe1ab2a2ca14114bf11ab976bde83c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Rvm.Demo::Rvm.RvmDemoView
+  m_EditorClassIdentifier: Rvm.Demo::Rvm.Demo.DemoView
 --- !u!1 &1214379904
 GameObject:
   m_ObjectHideFlags: 0
@@ -251,7 +251,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 61711467343d14cde88294c75dd594d7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Rvm.Demo::Rvm.RvmPresentationPipeline
+  m_EditorClassIdentifier: Rvm.Demo::Rvm.Demo.PresentationPipeline
 --- !u!114 &1214379906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -312,7 +312,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5c0e4058f02114efeb26a40223fac2d7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Rvm.Demo::Rvm.RvmOutputDisplay
+  m_EditorClassIdentifier: Rvm.Demo::Rvm.Demo.OutputDisplay
   _compositeShader: {fileID: 4800000, guid: 090c9f1039de24c72abf4015296451f6, type: 3}
   _preprocessShader: {fileID: 4800000, guid: a893605a8835f42bcb03057f06bf6899, type: 3}
 --- !u!4 &1319997172
@@ -358,7 +358,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3c3d713e172b345dd99ccd8778cce036, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Rvm.Demo::Rvm.RvmDemoController
+  m_EditorClassIdentifier: Rvm.Demo::Rvm.Demo.DemoController
   _source: {fileID: 1559785459}
   _presentation: {fileID: 1214379905}
   _display: {fileID: 1319997171}
@@ -539,7 +539,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f6a46374d14d448edb944a0d1b7ef9e9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Rvm.Demo::Rvm.RvmInputSource
+  m_EditorClassIdentifier: Rvm.Demo::Rvm.Demo.DemoInput
 --- !u!328 &1559785460
 VideoPlayer:
   m_ObjectHideFlags: 0

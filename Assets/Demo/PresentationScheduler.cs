@@ -1,7 +1,6 @@
 using System;
 
-namespace Rvm.CoreML.Demo
-{
+namespace Rvm.Demo {
 
 internal sealed class PresentationScheduler
 {
@@ -86,4 +85,4 @@ internal sealed class PresentationScheduler
     }
 }
 
-} // namespace Rvm.CoreML.Demo
+} // namespace Rvm.Demo

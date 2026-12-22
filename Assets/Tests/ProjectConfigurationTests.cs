@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using Rvm.CoreML;
-using Rvm.CoreML.Demo;
+using Rvm.Demo;
 using UnityEditor;
 using UnityEditor.Rendering;
 using UnityEditor.SceneManagement;
@@ -13,16 +13,15 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
 using UnityEngine.Video;
 
-namespace Rvm.CoreML.Tests.Editor
-{
+namespace Rvm.Tests {
 
 public sealed class ProjectConfigurationTests
 {
     const string MainScenePath = "Assets/Main.unity";
     const string MainUIPath = "Assets/UI/Main.uxml";
     const string PanelSettingsPath = "Assets/UI/DefaultSettings.asset";
-    const string OutputTexturePath = "Assets/RVM/Runtime/RVMMatte.renderTexture";
-    const string CompositeShaderPath = "Assets/RVM/Runtime/TintedComposite.shader";
+    const string OutputTexturePath = "Assets/Demo/RVMMatte.renderTexture";
+    const string CompositeShaderPath = "Assets/Demo/TintedComposite.shader";
     const string PackagePath = "Packages/jp.keijiro.rvm-coreml";
     const string PreprocessShaderPath = PackagePath + "/Runtime/Shaders/Preprocess.shader";
     const string OutputShaderPath = PackagePath + "/Runtime/Shaders/VisualizeAlpha.shader";
@@ -67,19 +66,19 @@ public sealed class ProjectConfigurationTests
     public void MainSceneHasCompleteDemoController()
     {
         var controller = OpenDemoController();
-        var source = GetControllerReference<RvmInputSource>(
+        var source = GetControllerReference<DemoInput>(
             controller,
             "_source"
         );
-        var presentation = GetControllerReference<RvmPresentationPipeline>(
+        var presentation = GetControllerReference<PresentationPipeline>(
             controller,
             "_presentation"
         );
-        var display = GetControllerReference<RvmOutputDisplay>(
+        var display = GetControllerReference<OutputDisplay>(
             controller,
             "_display"
         );
-        var view = GetControllerReference<RvmDemoView>(controller, "_view");
+        var view = GetControllerReference<DemoView>(controller, "_view");
 
         Assert.That(controller.isActiveAndEnabled, Is.True);
         Assert.That(controller.name, Is.EqualTo("RVM Demo"));
@@ -107,15 +106,15 @@ public sealed class ProjectConfigurationTests
     public void DemoControllerReferencesExpectedAssets()
     {
         var controller = OpenDemoController();
-        var displayComponent = GetControllerReference<RvmOutputDisplay>(
+        var displayComponent = GetControllerReference<OutputDisplay>(
             controller,
             "_display"
         );
-        var presentation = GetControllerReference<RvmPresentationPipeline>(
+        var presentation = GetControllerReference<PresentationPipeline>(
             controller,
             "_presentation"
         );
-        var view = GetControllerReference<RvmDemoView>(controller, "_view");
+        var view = GetControllerReference<DemoView>(controller, "_view");
         var display = new SerializedObject(displayComponent);
         var panel = new SerializedObject(view.GetComponent<PanelRenderer>());
         var generator = new SerializedObject(
@@ -134,7 +133,7 @@ public sealed class ProjectConfigurationTests
     public void DemoOutputMatchesDisplayContract()
     {
         var controller = OpenDemoController();
-        var presentation = GetControllerReference<RvmPresentationPipeline>(
+        var presentation = GetControllerReference<PresentationPipeline>(
             controller,
             "_presentation"
         );
@@ -187,11 +186,11 @@ public sealed class ProjectConfigurationTests
         );
     }
 
-    static RvmDemoController OpenDemoController()
+    static DemoController OpenDemoController()
     {
         var scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Single);
         var controllers = scene.GetRootGameObjects()
-            .SelectMany(root => root.GetComponentsInChildren<RvmDemoController>(true))
+            .SelectMany(root => root.GetComponentsInChildren<DemoController>(true))
             .ToArray();
         Assert.That(
             controllers,
@@ -209,7 +208,7 @@ public sealed class ProjectConfigurationTests
     }
 
     static T GetControllerReference<T>(
-        RvmDemoController controller,
+        DemoController controller,
         string propertyName
     ) where T : UnityEngine.Object
     {
@@ -218,7 +217,7 @@ public sealed class ProjectConfigurationTests
         Assert.That(
             reference,
             Is.Not.Null,
-            $"{nameof(RvmDemoController)}.{propertyName} is not assigned."
+            $"{nameof(DemoController)}.{propertyName} is not assigned."
         );
         return reference;
     }
@@ -245,4 +244,4 @@ public sealed class ProjectConfigurationTests
     }
 }
 
-} // namespace Rvm.CoreML.Tests.Editor
+} // namespace Rvm.Tests
