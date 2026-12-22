@@ -6,10 +6,18 @@ using UnityEditor;
 using UnityEditor.Rendering;
 using UnityEngine;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
+#if UNITY_6000_7_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace Rvm.CoreML.Tests.Editor
 {
 
+// ModelFiles is a constant table that nothing mutates, so there is no state for
+// Unity to reset between Play Mode sessions.
+#if UNITY_6000_7_OR_NEWER
+[NoAutoStaticsCleanup]
+#endif
 public sealed class PackageAssetTests
 {
     const string PackagePath = "Packages/jp.keijiro.rvm-coreml";
