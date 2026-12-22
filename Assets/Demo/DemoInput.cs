@@ -23,7 +23,9 @@ internal readonly struct SourceFrame
 [RequireComponent(typeof(VideoPlayer))]
 public sealed class DemoInput : MonoBehaviour
 {
-    const float CameraStartTimeout = 5;
+    // An iPhone 15 Pro Max back camera took 8.3 s to deliver its first frame at
+    // launch, while the model was loading.
+    const float CameraStartTimeout = 15;
     const int RequestedCameraWidth = 1280;
     const int RequestedCameraHeight = 720;
     const int RequestedCameraFrameRate = 30;

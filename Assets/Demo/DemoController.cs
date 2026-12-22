@@ -1,4 +1,5 @@
 using Rvm.CoreML;
+using System.Collections;
 using UnityEngine;
 
 namespace Rvm.Demo {
@@ -17,12 +18,10 @@ public sealed class DemoController : MonoBehaviour
         _display.Initialize();
         _presentation.Initialize(_display);
         _source.SynchronizationResetRequested += OnSynchronizationResetRequested;
-        _source.Initialize();
 
         _view.SourceSelectionChanged += OnSourceSelectionChanged;
         _view.ComputeUnitsChanged += OnComputeUnitsChanged;
         _view.LockStepSyncChanged += OnLockStepSyncChanged;
-        _view.SetSources(_source.SourceNames, _source.SelectedSourceIndex);
         _view.SetComputeUnits(_presentation.ComputeUnits);
         _view.SetLockStepSync(_presentation.LockStepSync);
         _view.SetImages(
@@ -33,7 +32,7 @@ public sealed class DemoController : MonoBehaviour
         );
         _view.Initialize();
 
-        _source.SelectSource(_source.SelectedSourceIndex);
+        StartCoroutine(InitializeSource());
     }
 
     void Update()
@@ -74,6 +73,22 @@ public sealed class DemoController : MonoBehaviour
 
         _presentation?.Release();
         _display?.Release();
+    }
+
+    // Source initialization
+
+    IEnumerator InitializeSource()
+    {
+        // iOS lists no cameras until the user grants access, so the prompt must come
+        // before the source catalog is built. Other platforms defer it until a camera
+        // is actually selected.
+        if (Application.platform == RuntimePlatform.IPhonePlayer &&
+            !Application.HasUserAuthorization(UserAuthorization.WebCam))
+            yield return Application.RequestUserAuthorization(UserAuthorization.WebCam);
+
+        _source.Initialize();
+        _view.SetSources(_source.SourceNames, _source.SelectedSourceIndex);
+        _source.SelectSource(_source.SelectedSourceIndex);
     }
 
     // Event handlers

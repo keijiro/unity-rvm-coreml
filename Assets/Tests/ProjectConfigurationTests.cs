@@ -178,6 +178,24 @@ public sealed class ProjectConfigurationTests
     }
 
     [Test]
+    public void IOSPlayerSettingsMatchRuntimeRequirements()
+    {
+        var apis = PlayerSettings.GetGraphicsAPIs(BuildTarget.iOS);
+        Assert.That(apis, Is.EqualTo(new[] { GraphicsDeviceType.Metal }));
+        Assert.That(
+            Version.TryParse(PlayerSettings.iOS.targetOSVersionString, out var version) &&
+            version >= new Version(17, 0),
+            Is.True,
+            "The iOS deployment target must be 17.0 or later."
+        );
+        Assert.That(PlayerSettings.iOS.cameraUsageDescription, Is.Not.Empty);
+
+        // The demo UI is laid out for a landscape display.
+        Assert.That(PlayerSettings.allowedAutorotateToPortrait, Is.False);
+        Assert.That(PlayerSettings.allowedAutorotateToPortraitUpsideDown, Is.False);
+    }
+
+    [Test]
     public void EditorUsesProjectRenderingConfiguration()
     {
         Assert.That(SystemInfo.graphicsDeviceType, Is.EqualTo(GraphicsDeviceType.Metal));

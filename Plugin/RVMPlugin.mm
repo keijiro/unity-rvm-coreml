@@ -7,6 +7,13 @@
 // Objective-C++ and STL types behind opaque handles avoids an ABI dependency in C#.
 #define RVM_EXPORT extern "C" __attribute__((visibility("default")))
 
+// iOS links plugins statically, so Unity never calls these unregistered entry points
+// there, and their global names would collide with any other plugin's. Registering
+// them would need a UnityAppController subclass, which a package cannot own without
+// conflicting with the app's. iOS exposes a single Metal device, so the texture pool's
+// MTLCreateSystemDefaultDevice fallback already returns the one Unity renders with.
+#if !TARGET_OS_IPHONE
+
 RVM_EXPORT void UnityPluginLoad(IUnityInterfaces *interfaces)
 {
     // The texture pool must use Unity's Metal device so its native texture handles
@@ -19,6 +26,8 @@ RVM_EXPORT void UnityPluginUnload()
 {
     rvm::SetMetalDevice(nil);
 }
+
+#endif
 
 RVM_EXPORT void *RVMCreate(const char *modelPath, char *errorBuffer, int errorCapacity)
 {

@@ -19,7 +19,12 @@ internal static class NativePlugin
 {
     // Keep these declarations aligned with RVMPlugin's C ABI. In particular, the
     // integer return values encode success, retry, and error states rather than bools.
+#if UNITY_IOS && !UNITY_EDITOR
+    // The iOS build links the static library into the app itself.
+    const string LibraryName = "__Internal";
+#else
     const string LibraryName = "RVMPlugin";
+#endif
     const int ErrorCapacity = 1024;
 
     internal readonly struct CreationResult
@@ -34,7 +39,7 @@ internal static class NativePlugin
         }
     }
 
-#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX || (UNITY_IOS && !UNITY_EDITOR)
     [DllImport(
         LibraryName,
         EntryPoint = "RVMCreateWithComputeUnits",
@@ -196,12 +201,12 @@ internal static class NativePlugin
         return result;
     }
 #else
-    // Non-macOS stubs keep callers platform-agnostic and let the same scenes and
-    // assemblies import on unsupported build targets.
+    // Stubs for other platforms keep callers platform-agnostic and let the same
+    // scenes and assemblies import on unsupported build targets.
     internal static void EnsureLoaded() { }
 
     internal static CreationResult Create(string modelPath, ComputeUnits computeUnits) =>
-        new(IntPtr.Zero, "RVM inference is supported only on macOS.");
+        new(IntPtr.Zero, "RVM inference is supported only on macOS and iOS.");
 
     internal static void RvmDestroy(IntPtr handle) { }
     internal static void RvmResetState(IntPtr handle) { }
@@ -264,7 +269,7 @@ internal static class NativePlugin
         slotIndex = -1;
         generation = 0;
         frameNumber = 0;
-        message = "RVM inference is supported only on macOS.";
+        message = "RVM inference is supported only on macOS and iOS.";
         return -1;
     }
 #endif

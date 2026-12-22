@@ -77,8 +77,9 @@ AlphaTexturePool::~AlphaTexturePool() = default;
 bool AlphaTexturePool::Initialize(std::string &error)
 {
     // Unity's device must be preferred so the native texture handles belong to the
-    // same Metal device as the renderer. The fallback also supports validation tools
-    // that create the plugin without invoking UnityPluginLoad first.
+    // same Metal device as the renderer. The fallback serves iOS, where UnityPluginLoad
+    // is never called (see RVMPlugin.mm), and validation tools that create the plugin
+    // without invoking it first.
     auto device = s_MetalDevice ?: MTLCreateSystemDefaultDevice();
     if (device == nil)
     {

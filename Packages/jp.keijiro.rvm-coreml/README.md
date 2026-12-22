@@ -2,13 +2,15 @@
 
 ![demo](https://github.com/user-attachments/assets/c5ba4619-9b60-475c-9606-0896ef572131)
 
-This macOS-only Unity package runs Robust Video Matting (RVM) using Core ML
-and Metal.
+This Unity package runs Robust Video Matting (RVM) on macOS and iOS using Core
+ML and Metal.
 
 ## Running the demo
 
 Open the project with Unity `6000.6.1f1`, then run `Assets/Main.unity`. The
-Editor and standalone player require Metal and macOS 14 or newer.
+Editor and standalone player require Metal and macOS 14 or newer. The iOS
+player requires iOS 17 or newer and runs on devices only, not in the
+Simulator.
 
 To use a video file as the source, place it in `Assets/StreamingAssets`. The
 demo scans this folder automatically and lists available videos in the source

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added iOS support. The iOS player requires iOS 17 or newer and runs on
+  devices only.
+
 ## [1.1.0] - 2026-12-22
 
 - Replaced the official INT8 Core ML model with an FP16 ML Program converted
