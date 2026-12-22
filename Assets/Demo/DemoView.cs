@@ -9,6 +9,8 @@ namespace Rvm.Demo {
 [RequireComponent(typeof(PanelRenderer))]
 public sealed class DemoView : MonoBehaviour
 {
+    const float MobileReferenceDpi = 160;
+
     readonly List<string> _sourceChoices = new();
     PanelRenderer _panelRenderer;
     Image _cameraImage;
@@ -37,6 +39,15 @@ public sealed class DemoView : MonoBehaviour
     {
         _uiVersion = -1;
         _panelRenderer = GetComponent<PanelRenderer>();
+
+        // The panel's 96 DPI reference suits a desktop display, but an iPhone
+        // 15 Pro Max reports 460 DPI, which scales the layout 4.8x and leaves
+        // it a 580 x 270 canvas. Treating a UI pixel as an iOS point (about
+        // 1/160 inch) gives the layout room. The check is false in the Editor,
+        // so the shared asset is never modified there.
+        if (Application.platform == RuntimePlatform.IPhonePlayer)
+            _panelRenderer.panelSettings.referenceDpi = MobileReferenceDpi;
+
         _panelRenderer.RegisterUIReloadCallback(OnUIReload);
     }
 
