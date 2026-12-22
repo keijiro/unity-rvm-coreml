@@ -6,9 +6,6 @@
     "com.unity.test-framework": "1.9.0",
     "jp.keijiro.klutter-tools": "2.6.0",
     "com.unity.modules.audio": "1.0.0",
-    "com.unity.modules.localizationruntime": "1.0.0",
-    "com.unity.modules.smartstrings": "1.0.0",
-    "com.unity.modules.spritemask": "1.0.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.modules.video": "1.0.0"
   },
