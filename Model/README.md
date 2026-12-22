@@ -42,7 +42,7 @@ RGB. The package therefore splits the pipeline as follows:
 | `r1o` … `r4o` | MultiArray, Float16 | Fed back as `r1i` … `r4i`. |
 
 The recurrent shapes are `1×16×135×240`, `1×20×68×120`, `1×40×34×60`, and
-`1×64×17×30`. The model targets macOS 14, which FP16 multi-array I/O requires.
+`1×64×17×30`. The model targets macOS 14 and iOS 17, which FP16 multi-array I/O requires.
 `Plugin/RVMModel.mm` validates this contract when the model loads.
 
 ## Design decisions

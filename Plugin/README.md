@@ -1,8 +1,8 @@
 # RVM native plugin
 
-This directory contains the macOS native half of the RVM integration. It loads and
-runs the fixed-shape Core ML model, exposes its alpha coefficient outputs as Metal
-textures, and presents a C ABI that Unity calls through `NativePlugin.cs`. See
+This directory contains the native half of the RVM integration for macOS and iOS. It
+loads and runs the fixed-shape Core ML model, exposes its alpha coefficient outputs as
+Metal textures, and presents a C ABI that Unity calls through `NativePlugin.cs`. See
 [`Model/README.md`](../Model/README.md) for the model contract and for how Unity
 turns the coefficients into full-resolution alpha.
 
@@ -25,7 +25,9 @@ The implementation is split into a C entry point and three internal components:
   a slot while Unity's GPU is still sampling it.
 
 `Info.plist` supplies the bundle metadata used when the compiled binary is installed
-under `Packages/jp.keijiro.rvm-coreml/Runtime/Plugins/macOS/RVMPlugin.bundle`.
+under `Packages/jp.keijiro.rvm-coreml/Runtime/Plugins/macOS/RVMPlugin.bundle`. iOS
+uses the same sources as a static library, which Unity links into the app, so
+`NativePlugin.cs` binds to `__Internal` there.
 
 ## Frame lifecycle
 
@@ -84,12 +86,18 @@ From the repository root, run:
 ```
 
 The script reads the Unity version from `ProjectSettings/ProjectVersion.txt`, uses
-that Editor's native plugin headers, and builds a universal arm64/x86_64 bundle for
-macOS 14 or newer. It installs and ad-hoc signs the result at
-`Packages/jp.keijiro.rvm-coreml/Runtime/Plugins/macOS/RVMPlugin.bundle`.
+that Editor's native plugin headers, and builds two binaries:
+
+- A universal arm64/x86_64 bundle for macOS 14 or newer, ad-hoc signed and installed
+  at `Packages/jp.keijiro.rvm-coreml/Runtime/Plugins/macOS/RVMPlugin.bundle`.
+- An arm64 static library for iOS 17 or newer devices, installed at
+  `Packages/jp.keijiro.rvm-coreml/Runtime/Plugins/iOS/libRVMPlugin.a`. Its importer
+  lists the frameworks below, because a static library does not carry them into the
+  Xcode project.
 
 The source is Objective-C++17 compiled with ARC and links Foundation, Core ML, Core
 Video, IOSurface, and Metal. Loading a source `.mlpackage` or `.mlmodel` compiles it
-into the user's cache at `~/Library/Caches/jp.keijiro.rvm-coreml/CoreML`; remove the
-matching cached `.mlmodelc` directory when replacing a model without changing its
-filename.
+into the user's cache at `~/Library/Caches/jp.keijiro.rvm-coreml/CoreML` (the app's
+Caches directory on iOS); remove the matching cached `.mlmodelc` directory when
+replacing a model without changing its filename. On iOS this compilation runs on the
+first launch after installation.

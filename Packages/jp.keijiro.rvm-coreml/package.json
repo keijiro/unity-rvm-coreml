@@ -2,7 +2,7 @@
   "name": "jp.keijiro.rvm-coreml",
   "version": "1.1.0",
   "displayName": "RVM Core ML",
-  "description": "Real-time Robust Video Matting for macOS using Core ML and Metal.",
+  "description": "Real-time Robust Video Matting for macOS and iOS using Core ML and Metal.",
   "unity": "6000.0",
   "author": "Keijiro Takahashi",
   "dependencies": {

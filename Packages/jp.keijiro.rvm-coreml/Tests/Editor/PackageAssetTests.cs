@@ -16,6 +16,7 @@ public sealed class PackageAssetTests
     const string PreprocessShaderPath = PackagePath + "/Runtime/Shaders/Preprocess.shader";
     const string OutputShaderPath = PackagePath + "/Runtime/Shaders/VisualizeAlpha.shader";
     const string PluginPath = PackagePath + "/Runtime/Plugins/macOS/RVMPlugin.bundle";
+    const string IOSPluginPath = PackagePath + "/Runtime/Plugins/iOS/libRVMPlugin.a";
     const string ModelPackagePath =
         "Runtime/Models/rvm_mobilenetv3_480x270_fp16.mlpackage";
 
@@ -59,6 +60,24 @@ public sealed class PackageAssetTests
         Assert.That(
             importer.GetCompatibleWithPlatform(BuildTarget.StandaloneOSX),
             Is.True
+        );
+    }
+
+    [Test]
+    public void NativePluginImporterTargetsIOS()
+    {
+        var importer = AssetImporter.GetAtPath(IOSPluginPath) as PluginImporter;
+        Assert.That(importer, Is.Not.Null);
+        Assert.That(importer.GetCompatibleWithAnyPlatform(), Is.False);
+        Assert.That(importer.GetCompatibleWithEditor(), Is.False);
+        Assert.That(importer.GetCompatibleWithPlatform(BuildTarget.iOS), Is.True);
+
+        var frameworks = importer
+            .GetPlatformData(BuildTarget.iOS, "FrameworkDependencies")
+            .Split(';', System.StringSplitOptions.RemoveEmptyEntries);
+        Assert.That(
+            frameworks,
+            Is.SupersetOf(new[] { "CoreML", "CoreVideo", "IOSurface", "Metal" })
         );
     }
 
