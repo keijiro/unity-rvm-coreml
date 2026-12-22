@@ -551,6 +551,7 @@ public sealed partial class MatteGenerator
     {
         if (_ownedOutput == null) return;
         if (Output == _ownedOutput) Output = null;
+        DetachActive(_ownedOutput);
         _ownedOutput.Release();
         Destroy(_ownedOutput);
         _ownedOutput = null;
@@ -559,9 +560,19 @@ public sealed partial class MatteGenerator
     static void ReleaseTexture(ref RenderTexture texture)
     {
         if (texture == null) return;
+        DetachActive(texture);
         texture.Release();
         Destroy(texture);
         texture = null;
+    }
+
+    // Graphics.Blit leaves its destination bound as RenderTexture.active. Releasing
+    // that texture while it is still bound leaves later rendering in the frame
+    // without a valid target, which happens when the generator is disabled
+    // mid-frame (for example, to restart with other compute units).
+    static void DetachActive(RenderTexture texture)
+    {
+        if (RenderTexture.active == texture) RenderTexture.active = null;
     }
 
     void SetError(string message) => LastError = message;
